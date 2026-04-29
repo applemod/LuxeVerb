@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuxeVerb</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --panel: #141414;
+            --accent: #f08b33;
+            --text: #d1d1d1;
+            --dim: #555555;
+            --border: #222222;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            user-select: none;
+        }
+
+        .plugin-container {
+            background-color: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            width: 920px;
+            padding: 30px;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.9);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+        }
+
+        .logo {
+            font-size: 1.3rem;
+            letter-spacing: 6px;
+            color: var(--accent);
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+        }
+
+        .control-group {
+            background: #0d0d0d;
+            padding: 15px;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid #1a1a1a;
+        }
+
+        .label {
+            font-size: 0.6rem;
+            color: var(--dim);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+            height: 20px;
+        }
+
+        .fader-box {
+            height: 150px;
+            width: 34px;
+            background: #050505;
+            border-radius: 2px;
+            position: relative;
+            margin-bottom: 10px;
+            border: 1px solid #111;
+        }
+
+        input[type=range].fader {
+            writing-mode: bt-lr;
+            appearance: slider-vertical;
+            width: 34px;
+            height: 150px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .value {
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        .vis-box {
+            grid-column: span 6;
+            background: #000;
+            height: 120px;
+            border-radius: 2px;
+            margin-top: 15px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .footer {
+            margin-top: 25px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: var(--accent);
+            border: none;
+            color: #000;
+            padding: 8px 22px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-weight: 800;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+
+        button.sec {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .status {
+            width: 100%;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.6rem;
+            color: var(--dim);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="plugin-container">
+        <div class="header">
+            <div class="logo">LuxeVerb</div>
+            <div style="font-size: 0.55rem; color: var(--dim);">Pro Natural Engine</div>
+        </div>
+
+        <div class="controls-grid">
+            <div class="control-group">
+                <div class="label">Decay</div>
+                <div class="fader-box">
+                    <input type="range" class="fader" id="decay" min="0.1" max="15" step="0.1" value="2.7">
+                </div>
+                <div class="value" id="decay-val">2.7s</div>
+            </div>
+
+            <div class="control-group">
+                <div class="label">Damping</div>
+                <div class="fader-box">
+                    <input type="range" class="fader" id="damp" min="0" max="1" step="0.01" value="1.0">
+                </div>
+                <div class="value" id="damp-val">Dark</div>
+            </div>
+
+            <div class="control-group">
+                <div class="label">Bar Tone</div>
+                <div class="fader-box">
+                    <input type="range" class="fader" id="bartone" min="0" max="1" step="0.01" value="0.5">
+                </div>
+                <div class="value" id="bartone-val">50%</div>
+            </div>
+
+            <div class="control-group">
+                <div class="label">Delay</div>
+                <div class="fader-box">
+                    <input type="range" class="fader" id="predelay" min="0" max="500" step="1" value="75">
+                </div>
+                <div class="value" id="predelay-val">75ms</div>
+            </div>
+
+            <div class="control-group">
+                <div class="label">Air</div>
+                <div class="fader-box">
+                    <input type="range" class="fader" id="diff" min="0" max="1" step="0.01" value="0.5">
+                </div>
+                <div class="value" id="diff-val">Clear</div>
+            </div>
+
+            <div class="control-group">
+                <div class="label">Mix (Wet)</div>
+                <div class="fader-box">
+                    <input type="range" class="fader" id="wet" min="0" max="1" step="0.01" value="0.65">
+                </div>
+                <div class="value" id="wet-val">65%</div>
+            </div>
+
+            <div class="vis-box">
+                <canvas id="visualizer"></canvas>
+            </div>
+        </div>
+
+        <div class="footer">
+            <input type="file" id="audioFile" accept="audio/*">
+            <button onclick="document.getElementById('audioFile').click()">Cargar Audio</button>
+            <button id="play" class="sec">Play</button>
+            <button id="stop" class="sec">Stop</button>
+            <button id="export" class="sec">Exportar audio</button>
+        </div>
+        <div class="status" id="status">Esperando señal de audio...</div>
+    </div>
+
+    <script>
+        let audioCtx;
+        let audioBuffer;
+        let activeSource;
+        let audioAnalyzer;
+        let convolverNode;
+        let delayNode;
+        let wetGainNode, dryGainNode, outputLimiter;
+        let visualizerCanvas;
+        let canvasCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                outputLimiter = audioCtx.createDynamicsCompressor();
+                outputLimiter.threshold.value = -1.0;
+                outputLimiter.knee.value = 10;
+                outputLimiter.ratio.value = 4;
+
+                audioAnalyzer = audioCtx.createAnalyser();
+                audioAnalyzer.fftSize = 1024;
+                
+                convolverNode = audioCtx.createConvolver();
+                delayNode = audioCtx.createDelay(1.0);
+                
+                wetGainNode = audioCtx.createGain();
+                dryGainNode = audioCtx.createGain();
+                
+                convolverNode.connect(delayNode);
+                delayNode.connect(wetGainNode);
+                wetGainNode.connect(outputLimiter);
+                dryGainNode.connect(outputLimiter);
+                
+                outputLimiter.connect(audioAnalyzer);
+                audioAnalyzer.connect(audioCtx.destination);
+                
+                generateImpulseResponse();
+                updateParams();
+            }
+        }
+
+        function createImpulseBuffer(ctx, decayTime, dampingValue, airValue, barToneValue) {
+            const sampleRate = ctx.sampleRate;
+            const length = Math.floor(sampleRate * decayTime);
+            const impulse = ctx.createBuffer(2, length, sampleRate);
+            
+            const left = impulse.getChannelData(0);
+            const right = impulse.getChannelData(1);
+
+            let lpL = [0, 0, 0, 0];
+            let lpR = [0, 0, 0, 0];
+
+            const targetFreq = 116.54; 
+
+            for (let i = 0; i < length; i++) {
+                const t = i / sampleRate;
+                const progress = i / length;
+                const envelope = 1.0 - progress;
+                
+                let nL = (Math.random() * 2 - 1);
+                let nR = (Math.random() * 2 - 1);
+                
+                const toneLFO = Math.sin(2 * Math.PI * targetFreq * t);
+                const toneLFOR = Math.sin(2 * Math.PI * targetFreq * t + Math.PI / 4);
+
+                const alphaStart = 1.0;
+                const alphaEnd = Math.max(0.005, 1.0 - (dampingValue * 0.995));
+                const alphaBase = alphaStart + (progress * (alphaEnd - alphaStart));
+
+                const intensity = barToneValue * 0.95;
+                const alphaL = Math.max(0.001, Math.min(1.0, alphaBase * (1.0 + toneLFO * intensity)));
+                const alphaR = Math.max(0.001, Math.min(1.0, alphaBase * (1.0 + toneLFOR * intensity)));
+
+                lpL[0] += alphaL * (nL - lpL[0]);
+                lpL[1] += alphaL * (lpL[0] - lpL[1]);
+                lpL[2] += alphaL * (lpL[2] - lpL[2]); // Fix conceptual redundant
+                lpL[2] += alphaL * (lpL[1] - lpL[2]);
+                lpL[3] += alphaL * (lpL[2] - lpL[3]);
+
+                lpR[0] += alphaR * (nR - lpR[0]);
+                lpR[1] += alphaR * (lpR[0] - lpR[1]);
+                lpR[2] += alphaR * (lpR[1] - lpR[2]);
+                lpR[3] += alphaR * (lpR[2] - lpR[3]);
+
+                const diffusionBoost = 1.0 + (barToneValue * 2.0);
+                const airFactor = airValue * (1.0 - progress) * diffusionBoost;
+                const airSignalL = (nL - lpL[0]) * 0.2 * airFactor;
+                const airSignalR = (nR - lpR[0]) * 0.2 * airFactor;
+
+                left[i] = (lpL[3] + airSignalL) * envelope * 0.6;
+                right[i] = (lpR[3] + airSignalR) * envelope * 0.6;
+            }
+            return impulse;
+        }
+
+        function generateImpulseResponse() {
+            if (!audioCtx) return;
+            const decayTime = parseFloat(document.getElementById('decay').value);
+            const dampingValue = parseFloat(document.getElementById('damp').value);
+            const airValue = parseFloat(document.getElementById('diff').value);
+            const barToneValue = parseFloat(document.getElementById('bartone').value);
+            
+            convolverNode.buffer = createImpulseBuffer(audioCtx, decayTime, dampingValue, airValue, barToneValue);
+        }
+
+        function updateParams() {
+            if (!audioCtx) return;
+            const mix = parseFloat(document.getElementById('wet').value);
+            const delayMs = parseFloat(document.getElementById('predelay').value);
+            
+            wetGainNode.gain.setTargetAtTime(mix, audioCtx.currentTime, 0.05);
+            dryGainNode.gain.setTargetAtTime(1 - mix, audioCtx.currentTime, 0.05);
+            delayNode.delayTime.setTargetAtTime(delayMs / 1000.0, audioCtx.currentTime, 0.05);
+        }
+
+        // Export Function
+        async function exportAudio() {
+            if (!audioBuffer) return;
+            document.getElementById('status').innerText = "Exportando...";
+            document.getElementById('export').disabled = true;
+
+            const decayTime = parseFloat(document.getElementById('decay').value);
+            const dampingValue = parseFloat(document.getElementById('damp').value);
+            const airValue = parseFloat(document.getElementById('diff').value);
+            const barToneValue = parseFloat(document.getElementById('bartone').value);
+            const mixValue = parseFloat(document.getElementById('wet').value);
+            const delayMs = parseFloat(document.getElementById('predelay').value);
+
+            const duration = audioBuffer.duration + decayTime;
+            const sampleRate = audioCtx.sampleRate;
+            const offlineCtx = new OfflineAudioContext(2, duration * sampleRate, sampleRate);
+
+            const source = offlineCtx.createBufferSource();
+            source.buffer = audioBuffer;
+
+            const offlineConvolver = offlineCtx.createConvolver();
+            offlineConvolver.buffer = createImpulseBuffer(offlineCtx, decayTime, dampingValue, airValue, barToneValue);
+
+            const offlineDelay = offlineCtx.createDelay(1.0);
+            offlineDelay.delayTime.value = delayMs / 1000.0;
+
+            const offlineWet = offlineCtx.createGain();
+            offlineWet.gain.value = mixValue;
+
+            const offlineDry = offlineCtx.createGain();
+            offlineDry.gain.value = 1.0 - mixValue;
+
+            source.connect(offlineDry);
+            source.connect(offlineConvolver);
+            offlineConvolver.connect(offlineDelay);
+            offlineDelay.connect(offlineWet);
+
+            offlineDry.connect(offlineCtx.destination);
+            offlineWet.connect(offlineCtx.destination);
+
+            source.start(0);
+
+            const renderedBuffer = await offlineCtx.startRendering();
+            const wavBlob = bufferToWav(renderedBuffer);
+            const url = URL.createObjectURL(wavBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'luxeverb_export.wav';
+            link.click();
+
+            document.getElementById('status').innerText = "Exportación completada";
+            document.getElementById('export').disabled = false;
+        }
+
+        function bufferToWav(buffer) {
+            const numOfChan = buffer.numberOfChannels;
+            const length = buffer.length * numOfChan * 2 + 44;
+            const bufferArray = new ArrayBuffer(length);
+            const view = new DataView(bufferArray);
+            const channels = [];
+            let i, sample, offset = 0, pos = 0;
+
+            function setUint32(data) { view.setUint32(pos, data, true); pos += 4; }
+            function setUint16(data) { view.setUint16(pos, data, true); pos += 2; }
+
+            setUint32(0x46464952); // "RIFF"
+            setUint32(length - 8);
+            setUint32(0x45564157); // "WAVE"
+            setUint32(0x20746d66); // "fmt "
+            setUint32(16);
+            setUint16(1);
+            setUint16(numOfChan);
+            setUint32(buffer.sampleRate);
+            setUint32(buffer.sampleRate * 2 * numOfChan);
+            setUint16(numOfChan * 2);
+            setUint16(16);
+            setUint32(0x61746164); // "data"
+            setUint32(length - pos - 4);
+
+            for (i = 0; i < numOfChan; i++) channels.push(buffer.getChannelData(i));
+
+            while (pos < length) {
+                for (i = 0; i < numOfChan; i++) {
+                    sample = Math.max(-1, Math.min(1, channels[i][offset]));
+                    sample = (sample < 0 ? sample * 0x8000 : sample * 0x7FFF);
+                    view.setInt16(pos, sample, true);
+                    pos += 2;
+                }
+                offset++;
+            }
+            return new Blob([bufferArray], { type: 'audio/wav' });
+        }
+
+        document.getElementById('audioFile').onchange = async (e) => {
+            initAudio();
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('status').innerText = "Analizando audio...";
+            const buffer = await file.arrayBuffer();
+            audioBuffer = await audioCtx.decodeAudioData(buffer);
+            document.getElementById('status').innerText = "Motor LuxeVerb Pro listo";
+        };
+
+        document.getElementById('play').onclick = () => {
+            if (!audioBuffer) return;
+            if (activeSource) activeSource.stop();
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            activeSource = audioCtx.createBufferSource();
+            activeSource.buffer = audioBuffer;
+            activeSource.connect(dryGainNode);
+            activeSource.connect(convolverNode);
+            activeSource.start(0);
+        };
+
+        document.getElementById('stop').onclick = () => {
+            if (activeSource) activeSource.stop();
+        };
+
+        document.getElementById('export').onclick = exportAudio;
+
+        // Listeners
+        document.getElementById('decay').oninput = (e) => {
+            document.getElementById('decay-val').innerText = e.target.value + "s";
+        };
+        document.getElementById('decay').onchange = () => generateImpulseResponse();
+
+        document.getElementById('damp').oninput = (e) => {
+            const val = e.target.value;
+            document.getElementById('damp-val').innerText = val < 0.3 ? "Open" : (val < 0.7 ? "Warm" : "Dark");
+        };
+        document.getElementById('damp').onchange = () => generateImpulseResponse();
+
+        document.getElementById('bartone').oninput = (e) => {
+            document.getElementById('bartone-val').innerText = Math.round(e.target.value * 100) + "%";
+        };
+        document.getElementById('bartone').onchange = () => generateImpulseResponse();
+
+        document.getElementById('predelay').oninput = (e) => {
+            document.getElementById('predelay-val').innerText = e.target.value + "ms";
+            updateParams();
+        };
+
+        document.getElementById('diff').oninput = (e) => {
+            const val = e.target.value;
+            document.getElementById('diff-val').innerText = val < 0.4 ? "Muffled" : (val < 0.7 ? "Clear" : "Airy");
+        };
+        document.getElementById('diff').onchange = () => generateImpulseResponse();
+
+        document.getElementById('wet').oninput = (e) => {
+            document.getElementById('wet-val').innerText = Math.round(e.target.value * 100) + "%";
+            updateParams();
+        };
+
+        window.onload = () => {
+            visualizerCanvas = document.getElementById('visualizer');
+            canvasCtx = visualizerCanvas.getContext('2d');
+            const resize = () => {
+                visualizerCanvas.width = visualizerCanvas.offsetWidth;
+                visualizerCanvas.height = visualizerCanvas.offsetHeight;
+            };
+            window.addEventListener('resize', resize);
+            resize();
+
+            function draw() {
+                requestAnimationFrame(draw);
+                canvasCtx.fillStyle = '#0a0a0a';
+                canvasCtx.fillRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
+                if (!audioAnalyzer) return;
+                const bufferLength = audioAnalyzer.frequencyBinCount;
+                const dataArray = new Uint8Array(bufferLength);
+                audioAnalyzer.getByteFrequencyData(dataArray);
+                const barWidth = (visualizerCanvas.width / (bufferLength / 2));
+                let x = 0;
+                for(let i = 0; i < bufferLength / 2; i++) {
+                    let h = (dataArray[i] / 255) * visualizerCanvas.height;
+                    canvasCtx.fillStyle = `rgba(240, 139, 51, ${0.1 + (dataArray[i]/255)})`;
+                    canvasCtx.fillRect(x, visualizerCanvas.height - h, barWidth - 1, h);
+                    x += barWidth;
+                }
+            }
+            draw();
+        };
+    </script>
+</body>
+</html>
